@@ -1,7 +1,6 @@
 """Native computer_use screenshot acceptance; never return desktop pixels to chat."""
 import base64
 import hashlib
-import io
 import time
 from .onboarding_state import digest
 
@@ -21,13 +20,35 @@ def matches(ctx, plan, record):
     return isinstance(record, dict) and all(record.get(k) == v for k, v in identity(ctx, plan).items())
 
 
+def verify_png(png, raw, width, height):
+    # Match the structural checks of Image.verify without inflating guest pixels.
+    if raw[8:16] != b'\x00\x00\x00\rIHDR':
+        raise ValueError('invalid_capture')
+    reader = png.Reader(bytes=raw)
+    try:
+        reader.preamble()
+        if (reader.width, reader.height) != (width, height):
+            raise ValueError('invalid_capture')
+        # Exhaust the iterator so even the final IDAT and IEND CRCs are checked.
+        data_size = 0
+        for kind, data in reader.chunks():
+            if kind == b'IDAT':
+                data_size += len(data)
+            elif kind == b'IHDR' or (kind == b'IEND' and data):
+                raise ValueError('invalid_capture')
+        if not data_size:
+            raise ValueError('invalid_capture')
+    except png.Error as exc:
+        raise ValueError('invalid_capture') from exc
+
+
 def capture(ctx, plan):
     from .onboarding import configuration
     from .provider import OwnMachineBackend
     try:
-        from PIL import Image
+        import png
     except ImportError:
-        raise ValueError('screenshot_verification_requires_pillow_install_declared_plugin_dependencies') from None
+        raise ValueError('screenshot_verification_requires_pypng_install_declared_plugin_dependencies') from None
     config = configuration(ctx).validate()
     fields = ('vm_name', 'control_dir', 'guest_profile')
     # Local plans may predate SSH pairing. The explicit runtime agent alias is
@@ -45,10 +66,7 @@ def capture(ctx, plan):
         result = backend.capture(mode='vision', app='desktop')
         raw = base64.b64decode(result.png_b64, validate=True)
         if len(raw) > 32*1024*1024: raise ValueError('oversized_capture')
-        with Image.open(io.BytesIO(raw)) as picture:
-            if picture.format != 'PNG' or picture.size != (result.width, result.height):
-                raise ValueError('invalid_capture')
-            picture.verify()
+        verify_png(png, raw, result.width, result.height)
         current = backend.lease.status()
         if current != control: raise ValueError('control_changed_during_capture')
         return dict(sha256=hashlib.sha256(raw).hexdigest(), width=result.width, height=result.height,

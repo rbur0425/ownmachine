@@ -26,9 +26,10 @@ class FakeTransport:
   if self.fail:raise TransportError('transport_outcome_unknown')
   if name=='list_windows':return {'structuredContent':{'windows':[{'pid':12,'window_id':34,'app_name':'Editor','bounds':{'x':0,'y':0,'width':100,'height':100}}]}}
   if name=='get_window_state':
-   from PIL import Image
+   import png
    import io
-   stream=io.BytesIO();Image.new('RGB',(100,100)).save(stream,format='PNG')
+   stream=io.BytesIO()
+   png.Writer(100,100,greyscale=True).write(stream, [bytes(100)]*100)
    image=base64.b64encode(stream.getvalue()).decode()
    return {'content':[{'type':'image','data':image}], 'structuredContent':{'capture_id':'capture-fixture','elements':[
     {'element_index':0,'element_token':'s00000001:0','role':'AXButton','label':'OK','frame':{'x':1,'y':2,'w':3,'h':4}}]}}
@@ -40,6 +41,16 @@ class NativeProviderTests(unittest.TestCase):
   self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
   self.fake=FakeTransport();self.config=Config(host_alias='test',control_dir=self.tmp.name)
   self.b=OwnMachineBackend(self.config,transport=self.fake);self.b.start();self.addCleanup(self.b.stop)
+ def test_som_without_pillow_keeps_screenshot_and_accessibility_tree(self):
+  from unittest.mock import patch
+  self.b.lease.transfer('agent')
+  with patch.dict(sys.modules, {'PIL':None}):
+   result=self.b.capture(app='Editor',mode='som')
+  self.assertEqual(result.mode,'vision')
+  self.assertTrue(result.png_b64)
+  self.assertEqual(result.elements[0].label,'OK')
+  self.assertIn('no numbered overlays',result.note)
+
  def test_failed_read_disconnects_without_replay_and_next_read_recovers(self):
   from unittest.mock import patch
   self.b.lease.transfer('agent');self.b.capture(app='Editor')
