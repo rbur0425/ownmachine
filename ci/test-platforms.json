@@ -31,6 +31,7 @@
     "test_native_provider.NativeProviderTests.test_pixel_bounds_and_missing_binding_fail_before_focus",
     "test_native_provider.NativeProviderTests.test_pixel_click_is_bound_once_and_right_double_use_same_route",
     "test_native_provider.NativeProviderTests.test_pixel_input_requires_pixels_and_ax_tokens_still_work",
+    "test_native_provider.NativeProviderTests.test_som_without_pillow_keeps_screenshot_and_accessibility_tree",
     "test_native_provider.NativeProviderTests.test_takeover_between_launch_and_raise_prevents_second_write",
     "test_native_provider.NativeProviderTests.test_tokens_and_structured_verdict_are_preserved",
     "test_native_provider.NativeProviderTests.test_unknown_window_order_requires_explicit_target",
