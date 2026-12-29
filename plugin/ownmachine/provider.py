@@ -284,7 +284,7 @@ class OwnMachineBackend(ComputerUseBackend):
         if mode == 'som' and raw:
             try:
                 from PIL import Image, ImageDraw
-                with Image.open(io.BytesIO(raw)) as screenshot:
+                with Image.open(io.BytesIO(raw), formats=["PNG"]) as screenshot:
                     annotated = screenshot.convert('RGB')
                 draw = ImageDraw.Draw(annotated)
                 for element in elements:
