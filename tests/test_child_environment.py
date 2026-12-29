@@ -78,12 +78,12 @@ class ChildEnvironmentTests(unittest.TestCase):
             self.assertEqual(scheduler.cli(ctx, 'version'), 'ok')
         self.assertEqual(run.call_args.kwargs['env'], {'HERMES_HOME': '/example/active'})
 
-    def test_missing_pillow_reports_actionable_error_before_capture_or_retirement(self):
+    def test_missing_pypng_reports_actionable_error_before_capture_or_retirement(self):
         backend = Mock()
-        with patch.dict(sys.modules, {'PIL': None, 'PIL.Image': None,
+        with patch.dict(sys.modules, {'png': None,
                                      'ownmachine.provider': SimpleNamespace(OwnMachineBackend=backend)}), \
                 patch.object(setup, 'dispatch', return_value={'ok': True}) as dispatch:
-            with self.assertRaisesRegex(ValueError, 'requires_pillow_install_declared_plugin_dependencies'):
+            with self.assertRaisesRegex(ValueError, 'requires_pypng_install_declared_plugin_dependencies'):
                 acceptance.finish(self.ctx, self.plan, apply=True)
         self.assertEqual([call.args[2] for call in dispatch.call_args_list], ['verify'])
         backend.assert_not_called()

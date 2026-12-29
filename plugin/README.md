@@ -165,8 +165,10 @@ The setup-key retirement check additionally fixes LANG and LC_ALL to C. Reminder
 scheduling CLI children inherit only PATH, HOME and LANG, plus the active profile's HERMES_HOME;
 provider keys and Python injection variables are not forwarded. Hermes must be
 installed in the running Python environment, not supplied only through PYTHONPATH.
-Screenshot verification declares Pillow>=11.0.0,<14 and reports a setup error if that
-dependency is missing; it cannot accept setup or retire the key without verification.
+Setup uses PyPNG (pypng==0.20220715.0) to check PNG dimensions and chunk checksums
+before accepting a screenshot or retiring the setup key. Hermes installations with
+Pillow also support numbered overlays. Without it, SoM returns the original
+screenshot and accessibility tree with a notice that labels are unavailable.
 
 **State and access outside this package:** the plugin reads/writes its configured
 shared-control database and reads the viewer heartbeat there. Captures and app text
